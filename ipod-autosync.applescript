@@ -76,6 +76,17 @@ repeat 60 times
 end repeat
 logLine("connect lock wait done after " & connectWait & "s, state " & curState)
 
+-- Put the show name in Artist and the host in Composer, so that the iPod
+-- lists episodes by show. The fixer tells iTunes to read the new tags. If it fails, sync anyway.
+logLine("fixing podcast metadata")
+try
+	do shell script "m=\"$HOME/dev/ipod-podcast-metadata\"
+\"$m/.venv/bin/python\" \"$m/fix_metadata.py\" --dir /Volumes/Storage/Music/iTunes/Podcasts >> \"$HOME/Library/Logs/ipod-podcast-metadata.log\" 2>&1"
+	logLine("podcast metadata done")
+on error errMsg
+	logLine("podcast metadata failed: " & errMsg)
+end try
+
 -- Embed missing podcast artwork, so that new episodes sync with artwork.
 -- The fixer tells iTunes to read the new artwork. If it fails, sync anyway.
 logLine("fixing podcast artwork")
