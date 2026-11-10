@@ -76,6 +76,16 @@ repeat 60 times
 end repeat
 logLine("connect lock wait done after " & connectWait & "s, state " & curState)
 
+-- Copy the Apple Notes listed in ipod-notes/notes.conf to the iPod Notes folder.
+-- This writes only to the Notes folder, not to iTunes. If it fails, sync anyway.
+logLine("syncing notes")
+try
+	do shell script "/usr/local/bin/python3 \"$HOME/dev/ipod-notes/sync_notes.py\" >> \"$HOME/Library/Logs/ipod-notes.log\" 2>&1"
+	logLine("notes done")
+on error errMsg
+	logLine("notes failed: " & errMsg)
+end try
+
 -- Put the show name in Artist and the host in Composer, so that the iPod
 -- lists episodes by show. The fixer tells iTunes to read the new tags. If it fails, sync anyway.
 logLine("fixing podcast metadata")
