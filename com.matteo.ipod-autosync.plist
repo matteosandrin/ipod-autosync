@@ -6,7 +6,8 @@
 	<string>com.matteo.ipod-autosync</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/Users/matteo/bin/ipod-autosync.sh</string>
+		<!-- install.sh replaces __REPO_DIR__ with the path of this repo. -->
+		<string>__REPO_DIR__/ipod-autosync.sh</string>
 	</array>
 	<key>StartOnMount</key>
 	<true/>

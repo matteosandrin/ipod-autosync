@@ -1,4 +1,4 @@
--- Detect an iPod in iTunes, sync it, wait for sync completion, eject.
+-- Detect an iPod in iTunes, run the steps in steps/, sync it, wait for sync completion, eject.
 -- iTunes holds iPod_Control/iTunes/iTunesLock while it writes to the iPod.
 -- The sync is done when the lock is gone and iTunesDB changed after the update call.
 
@@ -35,7 +35,22 @@ on logLine(msg)
 echo \"[$(date '+%Y-%m-%d %H:%M:%S')]   \"" & quoted form of msg & "\" (iTunesDB $db)\" >> \"$HOME/Library/Logs/ipod-autosync.log\""
 end logLine
 
+-- Run one step of the workflow: a Python script in steps/<stepName>.
+-- The output goes to ipod-<stepName>.log. If the step fails, sync anyway.
+on runStep(repoDir, stepName, args)
+	logLine("step " & stepName & ": start")
+	try
+		do shell script "cd " & quoted form of (repoDir & "/steps/" & stepName) & " && ../../.venv/bin/python " & args & " >> \"$HOME/Library/Logs/ipod-" & stepName & ".log\" 2>&1"
+		logLine("step " & stepName & ": done")
+	on error errMsg
+		logLine("step " & stepName & ": failed: " & errMsg)
+	end try
+end runStep
+
 set itunesDir to "/Volumes/iPod/iPod_Control/iTunes"
+-- This script is in the root of the repo, next to steps/ and .venv/.
+set repoDir to do shell script "dirname " & quoted form of POSIX path of (path to me)
+set podcastsDir to "/Volumes/Storage/Music/iTunes/Podcasts"
 
 -- launchd starts us on mount, a few seconds before iTunes shows the iPod.
 -- If iTunes is not open, start it and allow more time for it to load.
@@ -76,37 +91,18 @@ repeat 60 times
 end repeat
 logLine("connect lock wait done after " & connectWait & "s, state " & curState)
 
--- Copy the Apple Notes listed in ipod-notes/notes.conf to the iPod Notes folder.
--- This writes only to the Notes folder, not to iTunes. If it fails, sync anyway.
-logLine("syncing notes")
-try
-	do shell script "/usr/local/bin/python3 \"$HOME/dev/ipod-notes/sync_notes.py\" >> \"$HOME/Library/Logs/ipod-notes.log\" 2>&1"
-	logLine("notes done")
-on error errMsg
-	logLine("notes failed: " & errMsg)
-end try
+-- Run the steps before the update, so that iTunes syncs their changes.
+
+-- Copy the Apple Notes listed in steps/notes/notes.conf to the iPod Notes folder.
+runStep(repoDir, "notes", "sync_notes.py")
 
 -- Put the show name in Artist and the host in Composer, so that the iPod
--- lists episodes by show. The fixer tells iTunes to read the new tags. If it fails, sync anyway.
-logLine("fixing podcast metadata")
-try
-	do shell script "m=\"$HOME/dev/ipod-podcast-metadata\"
-\"$m/.venv/bin/python\" \"$m/fix_metadata.py\" --dir /Volumes/Storage/Music/iTunes/Podcasts >> \"$HOME/Library/Logs/ipod-podcast-metadata.log\" 2>&1"
-	logLine("podcast metadata done")
-on error errMsg
-	logLine("podcast metadata failed: " & errMsg)
-end try
+-- lists episodes by show. The step tells iTunes to read the new tags.
+runStep(repoDir, "podcast-metadata", "fix_metadata.py --dir " & quoted form of podcastsDir)
 
 -- Embed missing podcast artwork, so that new episodes sync with artwork.
--- The fixer tells iTunes to read the new artwork. If it fails, sync anyway.
-logLine("fixing podcast artwork")
-try
-	do shell script "a=\"$HOME/dev/ipod-podcast-artwork\"
-\"$a/.venv/bin/python\" \"$a/fix_artwork.py\" --dir /Volumes/Storage/Music/iTunes/Podcasts >> \"$HOME/Library/Logs/ipod-podcast-artwork.log\" 2>&1"
-	logLine("podcast artwork done")
-on error errMsg
-	logLine("podcast artwork failed: " & errMsg)
-end try
+-- The step tells iTunes to read the new artwork.
+runStep(repoDir, "podcast-artwork", "fix_artwork.py --dir " & quoted form of podcastsDir)
 
 -- Use the iTunesDB mtime from before the update, not the clock. A short sync
 -- can write iTunesDB in the same second as the update call.

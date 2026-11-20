@@ -6,7 +6,8 @@ set -u
 
 LOCK="/tmp/ipod-autosync.lock"
 LOG="$HOME/Library/Logs/ipod-autosync.log"
-SCRIPT="$HOME/bin/ipod-autosync.applescript"
+# The AppleScript is next to this script, in the repo.
+SCRIPT="$(cd "$(dirname "$0")" && pwd)/ipod-autosync.applescript"
 IPOD_DIR="/Volumes/iPod/iPod_Control"
 
 # Most mounts are not the iPod. Exit before we write to the log.

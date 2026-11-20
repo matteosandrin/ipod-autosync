@@ -1,23 +1,29 @@
 #!/bin/bash
-# Install the ipod-autosync launchd agent for the current user.
+# Install ipod-autosync for the current user: the venv for the steps and
+# the launchd agent. The agent runs the scripts from this repo.
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
-BIN_DIR="$HOME/bin"
+PYTHON="${PYTHON:-/usr/local/bin/python3}"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
 PLIST="com.matteo.ipod-autosync.plist"
 
-mkdir -p "$BIN_DIR" "$AGENTS_DIR" "$HOME/Library/Logs"
+mkdir -p "$AGENTS_DIR" "$HOME/Library/Logs"
 
-install -m 0755 "$SRC_DIR/ipod-autosync.sh" "$BIN_DIR/ipod-autosync.sh"
-install -m 0644 "$SRC_DIR/ipod-autosync.applescript" "$BIN_DIR/ipod-autosync.applescript"
-install -m 0644 "$SRC_DIR/$PLIST" "$AGENTS_DIR/$PLIST"
+"$PYTHON" -m venv "$SRC_DIR/.venv"
+"$SRC_DIR/.venv/bin/pip" install --quiet --upgrade -r "$SRC_DIR/requirements.txt"
 
 launchctl unload "$AGENTS_DIR/$PLIST" 2>/dev/null || true
+sed "s|__REPO_DIR__|$SRC_DIR|" "$SRC_DIR/$PLIST" > "$AGENTS_DIR/$PLIST"
+# Earlier versions put copies of the scripts in ~/bin.
+rm -f "$HOME/bin/ipod-autosync.sh" "$HOME/bin/ipod-autosync.applescript"
 launchctl load "$AGENTS_DIR/$PLIST"
 
 echo "Installed. Status:"
-launchctl list | grep ipod-autosync || echo "(not listed — check Console for errors)"
+launchctl list | grep ipod-autosync || echo "(not listed - check Console for errors)"
 echo
+if [ ! -f "$SRC_DIR/steps/notes/notes.conf" ]; then
+	echo "Note: write the note titles to copy in steps/notes/notes.conf."
+fi
 echo "Tail the log with: tail -f ~/Library/Logs/ipod-autosync.log"
 echo "Note: on first run, approve the Automation prompt for iTunes."
