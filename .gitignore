@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 steps/notes/notes.conf
+# Configs of your iPods. Only the example is in git.
+ipods/*.conf
+!ipods/example.conf

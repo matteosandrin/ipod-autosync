@@ -22,7 +22,7 @@ Then, for each title in `notes.conf`:
 - Finds the note in the Notes database
   (`~/Library/Group Containers/group.com.apple.notes/NoteStore.sqlite`).
   It reads the database directly, so Automation access is not necessary.
-- Writes `/Volumes/iPod/Notes/<title>.txt` as UTF-8 with a BOM. The first
+- Writes `/Volumes/iPod/Notes/<title>.txt` (`--ipod` changes the mount point) as UTF-8 with a BOM. The first
   line is `<TITLE>title</TITLE>`, which the iPod shows as the note name.
 - Writes list items as `- `, `* `, `1. `, `[ ] ` or `[x] `, with 4 spaces
   for each indent level.
@@ -32,7 +32,8 @@ Then, for each title in `notes.conf`:
   keeps accented letters, Greek and Cyrillic.
 - Writes a file only if its contents changed.
 - Removes the file of a note that you remove from `notes.conf`. The list
-  of files it wrote is in `~/Library/Caches/ipod-notes/written.json`.
+  of files it wrote is in `~/Library/Caches/ipod-notes/written.json`, or in
+  the file that `--written` gives. The workflow uses one file for each iPod.
 
 Titles match without emoji or case, so `Gym Notes` finds
 `<emoji> Gym Notes`. If two notes have the same title, it uses the newest.

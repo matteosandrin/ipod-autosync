@@ -252,9 +252,9 @@ def file_name(title):
     return f"{name or 'Untitled'}.txt"
 
 
-def load_written():
+def load_written(path):
     try:
-        return json.loads(WRITTEN_FILE.read_text())
+        return json.loads(path.read_text())
     except (FileNotFoundError, ValueError):
         return {}
 
@@ -263,6 +263,8 @@ def main():
     parser = argparse.ArgumentParser(description="Copy chosen Apple Notes to the iPod.")
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--ipod", type=Path, default=IPOD)
+    # Use one file for each iPod, so that a sync does not remove notes of a different iPod.
+    parser.add_argument("--written", type=Path, default=WRITTEN_FILE, help="list of the files that this script wrote")
     parser.add_argument("--dry-run", action="store_true", help="print the notes, do not write")
     parser.add_argument("--no-refresh", action="store_true", help="do not start Notes.app to get changes from iCloud")
     args = parser.parse_args()
@@ -286,7 +288,7 @@ def main():
             log.warning("cannot refresh the Notes database, the notes can be old: %s", e)
 
     notes = read_notes()
-    written = load_written()
+    written = load_written(args.written)
     wanted = {}
     synced = failed = 0
     for wanted_title in read_config(args.config):
@@ -331,8 +333,8 @@ def main():
         if k not in wanted and name not in wanted.values():
             (notes_dir / name).unlink(missing_ok=True)
             log.info("removed %s", name)
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    WRITTEN_FILE.write_text(json.dumps(wanted, indent=2, sort_keys=True))
+    args.written.parent.mkdir(parents=True, exist_ok=True)
+    args.written.write_text(json.dumps(wanted, indent=2, sort_keys=True))
     log.info("synced %d notes, %d failed", synced, failed)
     return 1 if failed else 0
 
