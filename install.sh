@@ -23,7 +23,7 @@ echo "Installed. Status:"
 launchctl list | grep ipod-autosync || echo "(not listed - check Console for errors)"
 echo
 if ! ls "$SRC_DIR"/ipods/*.conf 2>/dev/null | grep -qv /example.conf; then
-	echo "Note: no iPod is synced until you write ipods/<id>.conf or ipods/default.conf (see ipods/example.conf)."
+	echo "Note: no iPod is synced until you write ipods/<id>.conf (see ipods/example.conf)."
 fi
 if [ ! -f "$SRC_DIR/steps/notes/notes.conf" ]; then
 	echo "Note: write the note titles to copy in steps/notes/notes.conf."

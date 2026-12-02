@@ -12,8 +12,8 @@ open and which steps to run. Targets macOS Mojave (10.14) with iTunes 12.
    in turn, also iPods that have the same volume name (`/Volumes/iPod 1`).
 2. The script gets the iPod ID (the serial number in
    `iPod_Control/Device/SysInfo`, else the volume UUID) and reads
-   `ipods/<id>.conf`, else `ipods/default.conf`. If neither exists, it
-   skips the iPod.
+   `ipods/<id>.conf`. If that file does not exist, it does not sync the
+   iPod.
 3. A 5s dialog lets you cancel.
 4. If the config gives a library that is not open, iTunes quits, and
    `itunes-library.js` sets the library in the iTunes prefs.
@@ -39,9 +39,9 @@ open and which steps to run. Targets macOS Mojave (10.14) with iTunes 12.
   configs. Takes a lock so overlapping runs do not stack.
 - `ipod-autosync.applescript` - the workflow for one iPod.
 - `itunes-library.js` - gets or sets the library that iTunes opens.
-- `ipods/<id>.conf` - config for one iPod. `ipods/default.conf` is for
-  iPods with no config. Start from `ipods/example.conf`. Git ignores
-  these files, except the example.
+- `ipods/<id>.conf` - config for one iPod. Only iPods with a config are
+  synced. Start from `ipods/example.conf`. Git ignores these files,
+  except the example.
 - `com.matteo.ipod-autosync.plist` - launchd agent, runs on every volume
   mount (`StartOnMount`) and at login.
 - `steps/<name>/` - one folder for each step, with its script and README.

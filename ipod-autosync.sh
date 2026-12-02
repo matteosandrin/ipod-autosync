@@ -43,23 +43,24 @@ trap 'rmdir "$LOCK"' EXIT
 
 # An iPod can mount while we sync another, and its launchd run exits at the
 # lock. So scan again after each iPod, until each mounted iPod had a turn.
-seen=" "
+# Mount points done in this run, one for each line. Mount names can have spaces.
+NL=$'\n'
+seen="$NL"
 while true; do
 	mnt=""
 	for d in /Volumes/*/iPod_Control; do
 		m="${d%/iPod_Control}"
-		case "$seen" in *" $m "*) continue ;; esac
+		case "$seen" in *"$NL$m$NL"*) continue ;; esac
 		mnt="$m"
 		break
 	done
 	[ -n "$mnt" ] || break
-	seen="$seen$mnt "
+	seen="$seen$mnt$NL"
 
 	id=$(ipod_id "$mnt")
-	# Use ipods/<id>.conf. If it does not exist, use ipods/default.conf.
+	# Sync only an iPod that has its own config.
 	conf="$REPO_DIR/ipods/$id.conf"
-	[ -f "$conf" ] || conf="$REPO_DIR/ipods/default.conf"
-	log "iPod $id mounted at $mnt, config $(basename "$conf")"
+	log "iPod $id mounted at $mnt"
 	if [ ! -f "$conf" ]; then
 		log "result: skipped, no config. Copy ipods/example.conf to ipods/$id.conf"
 		continue
